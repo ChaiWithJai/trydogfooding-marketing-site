@@ -1,19 +1,161 @@
-import { useState } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { siteContent, type DesktopIconItem } from './content/siteContent'
 
 type ViewMode = 'desktop' | 'website'
+type WindowMode = 'normal' | 'minimized' | 'maximized' | 'closed'
+type DragState = { isDragging: boolean; startX: number; startY: number; offsetX: number; offsetY: number }
 
 function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('desktop')
   const [activeTab, setActiveTab] = useState(siteContent.featureTabs[0].id)
   const [operatorCards, setOperatorCards] = useState(siteContent.operators.cards)
   const [bannerClosed, setBannerClosed] = useState(false)
+  const [darkMode, setDarkMode] = useState(false)
+  const [windowMode, setWindowMode] = useState<WindowMode>('normal')
+  const [windowPos, setWindowPos] = useState({ x: 0, y: 0 })
+  const dragRef = useRef<DragState>({ isDragging: false, startX: 0, startY: 0, offsetX: 0, offsetY: 0 })
+  const windowRef = useRef<HTMLDivElement>(null)
+
+  // P1: Desktop icons update window title
+  const [windowTitle, setWindowTitle] = useState<string>(siteContent.window.title)
+
+  // P1: Desktop icon drag-and-drop
+  const [leftIcons, setLeftIcons] = useState<Array<DesktopIconItem & { onClick?: () => void }>>([
+    ...siteContent.desktopIcons.left,
+  ])
+  const [rightIcons, setRightIcons] = useState<DesktopIconItem[]>([...siteContent.desktopIcons.right])
+  const [draggingIcon, setDraggingIcon] = useState<{ rail: 'left' | 'right'; index: number } | null>(null)
+
+  // P2: Right-click context menu
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+
+  // P2: Window focus/blur
+  const [windowFocused, setWindowFocused] = useState(true)
+
+  // P2: Toolbar format toggles
+  const [activeFormats, setActiveFormats] = useState<Set<string>>(new Set())
+
+  const handleWindowDragStart = useCallback((e: React.MouseEvent) => {
+    if (windowMode !== 'normal' || viewMode !== 'desktop') return
+    e.preventDefault()
+    dragRef.current = {
+      isDragging: true,
+      startX: e.clientX - windowPos.x,
+      startY: e.clientY - windowPos.y,
+      offsetX: windowPos.x,
+      offsetY: windowPos.y,
+    }
+  }, [windowMode, viewMode, windowPos])
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!dragRef.current.isDragging) return
+      setWindowPos({
+        x: e.clientX - dragRef.current.startX,
+        y: e.clientY - dragRef.current.startY,
+      })
+    }
+    const handleMouseUp = () => {
+      dragRef.current.isDragging = false
+    }
+    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mouseup', handleMouseUp)
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove)
+      window.removeEventListener('mouseup', handleMouseUp)
+    }
+  }, [])
+
+  const handleTrafficLight = useCallback((action: 'close' | 'minimize' | 'maximize') => {
+    if (action === 'close') {
+      setWindowMode('closed')
+    } else if (action === 'minimize') {
+      setWindowMode((prev) => (prev === 'minimized' ? 'normal' : 'minimized'))
+    } else if (action === 'maximize') {
+      setWindowMode((prev) => (prev === 'maximized' ? 'normal' : 'maximized'))
+      setWindowPos({ x: 0, y: 0 })
+    }
+  }, [])
+
+  const toggleDarkMode = useCallback(() => {
+    setDarkMode((prev) => !prev)
+  }, [])
+
+  // P1: Desktop icon click => scroll + update window title
+  const handleIconClick = useCallback((item: DesktopIconItem) => {
+    setWindowTitle(item.label)
+    setWindowFocused(true)
+    if (windowMode === 'closed' || windowMode === 'minimized') {
+      setWindowMode('normal')
+    }
+  }, [windowMode])
+
+  // P1: Icon drag-and-drop handlers
+  const handleIconDragStart = useCallback((rail: 'left' | 'right', index: number) => {
+    setDraggingIcon({ rail, index })
+  }, [])
+
+  const handleIconDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+  }, [])
+
+  const handleIconDrop = useCallback((rail: 'left' | 'right', dropIndex: number) => {
+    if (!draggingIcon || draggingIcon.rail !== rail) {
+      setDraggingIcon(null)
+      return
+    }
+    const setter = rail === 'left' ? setLeftIcons : setRightIcons
+    setter((prev: any[]) => {
+      const copy = [...prev]
+      const [moved] = copy.splice(draggingIcon.index, 1)
+      copy.splice(dropIndex, 0, moved)
+      return copy
+    })
+    setDraggingIcon(null)
+  }, [draggingIcon])
+
+  // P2: Context menu handler
+  const handleContextMenu = useCallback((e: React.MouseEvent) => {
+    if (viewMode !== 'desktop') return
+    e.preventDefault()
+    setContextMenu({ x: e.clientX, y: e.clientY })
+  }, [viewMode])
+
+  // Close context menu on any click
+  useEffect(() => {
+    const close = () => setContextMenu(null)
+    window.addEventListener('click', close)
+    return () => window.removeEventListener('click', close)
+  }, [])
+
+  // P2: Desktop click deselects window
+  const handleDesktopClick = useCallback((e: React.MouseEvent) => {
+    const target = e.target as HTMLElement
+    if (target.closest('.reader-window') || target.closest('.desktop-icon') || target.closest('.taskbar') || target.closest('.cookie-banner') || target.closest('.context-menu')) return
+    setWindowFocused(false)
+    setContextMenu(null)
+  }, [])
+
+  // P2: Toolbar format toggle
+  const toggleFormat = useCallback((format: string) => {
+    setActiveFormats((prev) => {
+      const next = new Set(prev)
+      if (next.has(format)) next.delete(format)
+      else next.add(format)
+      return next
+    })
+  }, [])
 
   const activeFeature =
     siteContent.featureTabs.find((tab) => tab.id === activeTab) ?? siteContent.featureTabs[0]
 
+  // Build left rail with switch toggle appended and onClick wired
   const leftRailItems: Array<DesktopIconItem & { onClick?: () => void }> = [
-    ...siteContent.desktopIcons.left,
+    ...leftIcons.map((item) => ({
+      ...item,
+      onClick: item.onClick ?? (() => handleIconClick(item)),
+    })),
     {
       label: viewMode === 'desktop' ? 'Switch to website mode' : 'Switch to desktop mode',
       href: '#top',
@@ -22,19 +164,78 @@ function App() {
     },
   ]
 
+  const shellClassName = [
+    'site-shell',
+    `site-shell--${viewMode}`,
+    darkMode ? 'site-shell--dark' : '',
+  ].filter(Boolean).join(' ')
+
+  const windowClassName = [
+    'reader-window',
+    windowMode !== 'normal' ? `reader-window--${windowMode}` : '',
+  ].filter(Boolean).join(' ')
+
+  const windowStyle = viewMode === 'desktop' && windowMode === 'normal'
+    ? { transform: `translate(${windowPos.x}px, ${windowPos.y}px)` }
+    : undefined
+
   return (
-    <div className={`site-shell site-shell--${viewMode}`}>
+    <div
+      className={shellClassName}
+      onContextMenu={handleContextMenu}
+      onClick={handleDesktopClick}
+    >
       <Taskbar />
 
       <div className="desktop-decoration" aria-hidden="true">
         <img src={siteContent.art.garden} alt="" />
       </div>
 
-      {viewMode === 'desktop' && <DesktopRail position="left" items={leftRailItems} />}
-      {viewMode === 'desktop' && <DesktopRail position="right" items={siteContent.desktopIcons.right} />}
+      {viewMode === 'desktop' && (
+        <DesktopRail
+          position="left"
+          items={leftRailItems}
+          onDragStart={(i) => handleIconDragStart('left', i)}
+          onDragOver={handleIconDragOver}
+          onDrop={(i) => handleIconDrop('left', i)}
+        />
+      )}
+      {viewMode === 'desktop' && (
+        <DesktopRail
+          position="right"
+          items={rightIcons}
+          onDragStart={(i) => handleIconDragStart('right', i)}
+          onDragOver={handleIconDragOver}
+          onDrop={(i) => handleIconDrop('right', i)}
+        />
+      )}
 
-      <main className="reader-window" id="top">
-        <WindowChrome />
+      {windowMode === 'closed' && (
+        <button
+          type="button"
+          className="window-reopen"
+          onClick={() => setWindowMode('normal')}
+        >
+          Reopen home.mdx
+        </button>
+      )}
+
+      <main
+        ref={windowRef}
+        className={`${windowClassName}${windowFocused ? '' : ' reader-window--blurred'}`}
+        id="top"
+        style={windowStyle}
+        onClick={() => setWindowFocused(true)}
+      >
+        <WindowChrome
+          onDragStart={handleWindowDragStart}
+          onTrafficLight={handleTrafficLight}
+          onToggleDarkMode={toggleDarkMode}
+          darkMode={darkMode}
+          windowTitle={windowTitle}
+          activeFormats={activeFormats}
+          onToggleFormat={toggleFormat}
+        />
 
         <div className="reader-body">
           <section className="hero-section section" id="demo">
@@ -262,6 +463,49 @@ function App() {
             </div>
           </section>
 
+          <section className="section meet-jai-section" id="meet-jai">
+            <div className="section-heading">
+              <p className="eyebrow">{siteContent.meetJai.eyebrow}</p>
+              <h2>{siteContent.meetJai.headline}</h2>
+            </div>
+
+            <div className="meet-jai-layout">
+              <div className="meet-jai-photo">
+                <img src={siteContent.meetJai.image} alt="Jai — creator of TryDogfooding" />
+              </div>
+
+              <div className="meet-jai-content">
+                <blockquote className="meet-jai-purpose">
+                  {siteContent.meetJai.purpose}
+                </blockquote>
+
+                <div className="meet-jai-origin">
+                  <div className="origin-block">
+                    <span className="origin-label">{siteContent.meetJai.origin.then.label}</span>
+                    <p>{siteContent.meetJai.origin.then.body}</p>
+                  </div>
+                  <div className="origin-block">
+                    <span className="origin-label">{siteContent.meetJai.origin.now.label}</span>
+                    <p>{siteContent.meetJai.origin.now.body}</p>
+                  </div>
+                  <div className="origin-block">
+                    <span className="origin-label">{siteContent.meetJai.origin.why.label}</span>
+                    <p>{siteContent.meetJai.origin.why.body}</p>
+                  </div>
+                </div>
+
+                <div className="meet-jai-goal">
+                  <h3>{siteContent.meetJai.goal}</h3>
+                  <p>{siteContent.meetJai.goalNote}</p>
+                </div>
+
+                <a className="button-link button-link--primary" href={siteContent.meetJai.ctaHref}>
+                  {siteContent.meetJai.ctaLabel}
+                </a>
+              </div>
+            </div>
+          </section>
+
           <section className="section" id="why">
             <div className="section-heading">
               <p className="eyebrow">Why Dogfooding</p>
@@ -299,6 +543,10 @@ function App() {
                 </a>
               ))}
             </div>
+          </section>
+
+          <section className="section email-signup-section" id="email-signup">
+            <EmailSignup />
           </section>
 
           <section className="section cta-section" id="cta">
@@ -393,6 +641,100 @@ function App() {
       </div>
 
       {!bannerClosed && <CookieBanner onClose={() => setBannerClosed(true)} />}
+
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          onAction={(action) => {
+            setContextMenu(null)
+            if (action === 'toggle-dark') toggleDarkMode()
+            else if (action === 'toggle-mode') setViewMode((m) => (m === 'desktop' ? 'website' : 'desktop'))
+            else if (action === 'refresh') window.location.reload()
+          }}
+          darkMode={darkMode}
+          viewMode={viewMode}
+        />
+      )}
+    </div>
+  )
+}
+
+function EmailSignup() {
+  const [email, setEmail] = useState('')
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!email) return
+    setStatus('submitting')
+
+    try {
+      const formData = new FormData()
+      formData.append('form-name', 'email-signup')
+      formData.append('email', email)
+
+      const response = await fetch('/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(formData as unknown as Record<string, string>).toString(),
+      })
+
+      if (response.ok) {
+        setStatus('success')
+        setEmail('')
+      } else {
+        setStatus('error')
+      }
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  if (status === 'success') {
+    return (
+      <div className="email-signup email-signup--success">
+        <div className="email-signup__check">✓</div>
+        <p className="email-signup__success-text">{siteContent.emailSignup.successMessage}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="email-signup">
+      <div className="email-signup__copy">
+        <h3>{siteContent.emailSignup.heading}</h3>
+        <p>{siteContent.emailSignup.body}</p>
+      </div>
+      <form
+        className="email-signup__form"
+        name="email-signup"
+        method="POST"
+        data-netlify="true"
+        onSubmit={handleSubmit}
+      >
+        <input type="hidden" name="form-name" value="email-signup" />
+        <input
+          type="email"
+          name="email"
+          required
+          placeholder={siteContent.emailSignup.placeholder}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="email-signup__input"
+          disabled={status === 'submitting'}
+        />
+        <button
+          type="submit"
+          className="button-link button-link--primary email-signup__button"
+          disabled={status === 'submitting'}
+        >
+          {status === 'submitting' ? 'Joining...' : siteContent.emailSignup.submitLabel}
+        </button>
+      </form>
+      {status === 'error' && (
+        <p className="email-signup__error">Something went wrong. Try again or email hello@trydogfooding.com directly.</p>
+      )}
     </div>
   )
 }
@@ -435,19 +777,40 @@ function Taskbar() {
 function DesktopRail({
   items,
   position,
+  onDragStart,
+  onDragOver,
+  onDrop,
 }: {
   items: readonly (DesktopIconItem & { onClick?: () => void })[]
   position: 'left' | 'right'
+  onDragStart: (index: number) => void
+  onDragOver: (e: React.DragEvent) => void
+  onDrop: (index: number) => void
 }) {
   return (
     <aside className={`desktop-rail desktop-rail--${position}`}>
-      {items.map((item) =>
-        item.onClick ? (
-          <button key={item.label} type="button" className="desktop-icon" onClick={item.onClick}>
+      {items.map((item, index) => {
+        const inner = (
+          <>
             <span className="desktop-icon__frame">
               <img src={item.icon} alt="" />
             </span>
             <span className="desktop-icon__label">{item.label}</span>
+          </>
+        )
+
+        return item.onClick ? (
+          <button
+            key={item.label}
+            type="button"
+            className="desktop-icon"
+            onClick={item.onClick}
+            draggable
+            onDragStart={() => onDragStart(index)}
+            onDragOver={onDragOver}
+            onDrop={() => onDrop(index)}
+          >
+            {inner}
           </button>
         ) : (
           <a
@@ -456,31 +819,66 @@ function DesktopRail({
             href={item.href}
             target={item.external ? '_blank' : undefined}
             rel={item.external ? 'noreferrer' : undefined}
+            draggable
+            onDragStart={() => onDragStart(index)}
+            onDragOver={onDragOver}
+            onDrop={() => onDrop(index)}
           >
-            <span className="desktop-icon__frame">
-              <img src={item.icon} alt="" />
-            </span>
-            <span className="desktop-icon__label">{item.label}</span>
+            {inner}
           </a>
-        ),
-      )}
+        )
+      })}
     </aside>
   )
 }
 
-function WindowChrome() {
+function WindowChrome({
+  onDragStart,
+  onTrafficLight,
+  onToggleDarkMode,
+  darkMode,
+  windowTitle,
+  activeFormats,
+  onToggleFormat,
+}: {
+  onDragStart: (e: React.MouseEvent) => void
+  onTrafficLight: (action: 'close' | 'minimize' | 'maximize') => void
+  onToggleDarkMode: () => void
+  darkMode: boolean
+  windowTitle: string
+  activeFormats: Set<string>
+  onToggleFormat: (format: string) => void
+}) {
   return (
     <>
-      <div className="window-header">
+      <div
+        className="window-header"
+        onMouseDown={onDragStart}
+      >
         <div className="window-header__file">
           <img src={siteContent.desktopIcons.left[0].icon} alt="" />
-          <span>{siteContent.window.title}</span>
+          <span>{windowTitle}</span>
         </div>
-        <div className="window-header__title">{siteContent.window.title}</div>
-        <div className="window-header__controls" aria-hidden="true">
-          <span />
-          <span />
-          <span />
+        <div className="window-header__title">{windowTitle}</div>
+        <div className="window-header__controls">
+          <button
+            type="button"
+            className="traffic-light traffic-light--close"
+            aria-label="Close window"
+            onClick={(e) => { e.stopPropagation(); onTrafficLight('close') }}
+          />
+          <button
+            type="button"
+            className="traffic-light traffic-light--minimize"
+            aria-label="Minimize window"
+            onClick={(e) => { e.stopPropagation(); onTrafficLight('minimize') }}
+          />
+          <button
+            type="button"
+            className="traffic-light traffic-light--maximize"
+            aria-label="Maximize window"
+            onClick={(e) => { e.stopPropagation(); onTrafficLight('maximize') }}
+          />
         </div>
       </div>
 
@@ -498,22 +896,43 @@ function WindowChrome() {
         </div>
 
         <div className="window-toolbar__group">
-          <button type="button">B</button>
-          <button type="button">
+          <button
+            type="button"
+            className={activeFormats.has('bold') ? 'toolbar-btn--active' : ''}
+            onClick={() => onToggleFormat('bold')}
+          >B</button>
+          <button
+            type="button"
+            className={activeFormats.has('italic') ? 'toolbar-btn--active' : ''}
+            onClick={() => onToggleFormat('italic')}
+          >
             <em>I</em>
           </button>
-          <button type="button">
+          <button
+            type="button"
+            className={activeFormats.has('underline') ? 'toolbar-btn--active' : ''}
+            onClick={() => onToggleFormat('underline')}
+          >
             <u>U</u>
           </button>
-          <button type="button">Font</button>
+          <button
+            type="button"
+            className={activeFormats.has('font') ? 'toolbar-btn--active' : ''}
+            onClick={() => onToggleFormat('font')}
+          >Font</button>
         </div>
 
         <div className="window-toolbar__group window-toolbar__group--end">
           <button type="button" aria-label="Search">
             <SearchIcon />
           </button>
-          <button type="button" aria-label="Settings">
-            <GearIcon />
+          <button
+            type="button"
+            aria-label="Toggle dark mode"
+            className={`toolbar-darkmode${darkMode ? ' toolbar-darkmode--active' : ''}`}
+            onClick={onToggleDarkMode}
+          >
+            {darkMode ? <MoonIcon /> : <SunIcon />}
           </button>
           <a className="button-link button-link--toolbar" href="#cta">
             {siteContent.window.toolbarCta}
@@ -540,6 +959,43 @@ function CookieBanner({ onClose }: { onClose: () => void }) {
         <LogoMark compact />
       </div>
     </aside>
+  )
+}
+
+function ContextMenu({
+  x,
+  y,
+  onAction,
+  darkMode,
+  viewMode,
+}: {
+  x: number
+  y: number
+  onAction: (action: string) => void
+  darkMode: boolean
+  viewMode: ViewMode
+}) {
+  return (
+    <div
+      className="context-menu"
+      style={{ left: x, top: y }}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <button type="button" onClick={() => onAction('refresh')}>
+        ↺ Refresh
+      </button>
+      <div className="context-menu__divider" />
+      <button type="button" onClick={() => onAction('toggle-dark')}>
+        {darkMode ? '☀ Light mode' : '☾ Dark mode'}
+      </button>
+      <button type="button" onClick={() => onAction('toggle-mode')}>
+        {viewMode === 'desktop' ? '⊞ Website mode' : '⊞ Desktop mode'}
+      </button>
+      <div className="context-menu__divider" />
+      <button type="button" disabled>
+        ⓘ About TryDogfooding
+      </button>
+    </div>
   )
 }
 
@@ -595,18 +1051,27 @@ function UserIcon() {
   )
 }
 
-function GearIcon() {
+
+function SunIcon() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="2.4" />
-      <path d="M8 1.8V3.1" />
-      <path d="M8 12.9V14.2" />
-      <path d="M1.8 8H3.1" />
-      <path d="M12.9 8H14.2" />
-      <path d="M3.3 3.3L4.2 4.2" />
-      <path d="M11.8 11.8L12.7 12.7" />
-      <path d="M12.7 3.3L11.8 4.2" />
-      <path d="M4.2 11.8L3.3 12.7" />
+      <circle cx="8" cy="8" r="3" />
+      <path d="M8 1.5V3" />
+      <path d="M8 13V14.5" />
+      <path d="M1.5 8H3" />
+      <path d="M13 8H14.5" />
+      <path d="M3.4 3.4L4.5 4.5" />
+      <path d="M11.5 11.5L12.6 12.6" />
+      <path d="M12.6 3.4L11.5 4.5" />
+      <path d="M4.5 11.5L3.4 12.6" />
+    </svg>
+  )
+}
+
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M13.5 8.5C13.5 12 10.8 14 8 14C4.7 14 2 11.3 2 8C2 5.2 4 2.5 7.5 2.5C6.5 4 6.2 5.8 6.8 7.5C7.4 9.2 8.8 10.5 10.5 11C11.6 11.3 12.7 10.2 13.5 8.5Z" />
     </svg>
   )
 }

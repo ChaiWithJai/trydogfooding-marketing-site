@@ -83,11 +83,11 @@ export const siteContent = {
       { label: 'Product OS', href: '#product-os' },
       { label: 'Pricing', href: '#pricing' },
       { label: 'Docs', href: '#reading' },
-      { label: 'Community', href: '#operators' },
+      { label: 'Meet Jai', href: '#meet-jai' },
       { label: 'Company', href: '#why' },
       { label: 'More', href: '#cta' },
     ],
-    ctaLabel: 'Join workshop',
+    ctaLabel: 'Join a live session',
   },
   desktopIcons: {
     switchIcon: iconUrls.switch,
@@ -100,7 +100,7 @@ export const siteContent = {
       { label: 'docs/', href: '#reading', icon: iconUrls.notebook },
       { label: 'talk-to-jai.txt', href: 'mailto:hello@trydogfooding.com', icon: iconUrls.envelope, external: true },
       { label: 'ask-a-question.md', href: 'mailto:hello@trydogfooding.com', icon: iconUrls.forums, external: true },
-      { label: 'join-workshop.ics', href: '#cta', icon: iconUrls.compass },
+      { label: 'join-live-session.ics', href: '#cta', icon: iconUrls.compass },
     ] satisfies DesktopIconItem[],
     right: [
       { label: 'Why dogfooding?', href: '#why', icon: iconUrls.posthog },
@@ -113,14 +113,14 @@ export const siteContent = {
   },
   window: {
     title: 'home.mdx',
-    toolbarCta: 'Join workshop',
+    toolbarCta: 'Join live session',
   },
   hero: {
     eyebrow: home.hero.eyebrow,
     headline: home.hero.headline,
     subheadline: home.hero.subheadline,
-    body: home.hero.subhead,
-    primaryCta: { label: home.hero.primaryCta.label, href: '#cta' },
+    body: 'Join a free live session where we set up your coding agent, connect your tools, and bring your idea to life. You\'ll leave with working software on your machine — built by you, in your voice, against your real data.',
+    primaryCta: { label: 'Join a free live session', href: '#cta' },
     secondaryCta: { label: 'Install with dogfood', href: '#install' },
     utilityLinks: [
       { label: 'Open source', href: 'https://github.com/trydogfooding/cli', external: true },
@@ -128,7 +128,7 @@ export const siteContent = {
       { label: 'Talk to Jai', href: 'mailto:hello@trydogfooding.com', external: true },
     ],
     trustNote: home.hero.trustNote,
-    image: 'https://res.cloudinary.com/dmukukwp6/image/upload/lazy_a2afd552f7',
+    image: '/images/hero-dog.png',
   },
   install: {
     eyebrow: 'Install in one prompt',
@@ -183,10 +183,10 @@ export const siteContent = {
       label: 'Scale with your team',
       title: 'Start alone, then scale only when the workflow earns it',
       bodyLeft:
-        'The free workshop gets you to one working workflow. The cohort gets you to three. Membership helps you keep shipping after the first burst of momentum.',
+        'The free live session gets you to one working workflow. The cohort gets you to three. Membership helps you keep shipping after the first burst of momentum.',
       bodyRight:
         'Scheduling, version control, and team-sharing stay legible because the workspace is plain files in a git repo. The same starter kit supports every stage.',
-      leftLinks: ['Free workshop', 'The cohort', 'Membership', 'Team deployments'],
+      leftLinks: ['Free live session', 'The cohort', 'Membership', 'Team deployments'],
       rightLinks: ['Cron', 'GitHub Actions', 'Git', 'Documented SOPs'],
       promptPlaceholder: 'How do we turn this into a team habit?',
       chips: ['Workshops', 'Cohorts', 'Membership'],
@@ -195,7 +195,7 @@ export const siteContent = {
   operators: {
     heading: home.caseStudyTeaser.heading,
     body: home.caseStudyTeaser.subhead,
-    placeholder: home.caseStudyTeaser.placeholderNote,
+    placeholder: 'Case studies populate as our first cohort ships. Want to be a case study? Join a live session.',
     cards: operatorCards,
   },
   stack: {
@@ -210,17 +210,17 @@ export const siteContent = {
       'Append-only run history plus docs-first context files.',
       'Opt-in telemetry only. Off by default.',
     ],
-    image: 'https://res.cloudinary.com/dmukukwp6/image/upload/data_warehouse_2c3928e9ad',
+    image: '/images/stack-dog.png',
     footnote: 'README: trydogfooding starter kit.md',
   },
   pricing: {
     heading: 'Workshop-first pricing',
     body:
-      'The CLI is free forever. Education and community are where we charge. Start with a free workshop, then keep going only if the practice fits how you work.',
+      'The CLI is free forever. Education and community are where we charge. Start with a free live session, then keep going only if the practice fits how you work.',
     rows: [
       {
         index: '1',
-        label: 'Free workshop',
+        label: 'Free live session',
         freeTier: 'One live 60 minute session',
         pricing: 'Free',
       },
@@ -243,16 +243,40 @@ export const siteContent = {
         pricing: 'Custom',
       },
     ],
-    image: 'https://res.cloudinary.com/dmukukwp6/image/upload/dont_burn_money_28d5861fad',
+    image: '/images/pricing-dog.png',
   },
   builder: {
     heading: 'Claude Code, made usable for operators',
-    body: home.socialProof.description,
+    body: 'TryDogfooding\'s creator shipped backend systems at HashiCorp (including the Nomad UI), taught 300+ students a year at Parsons School of Design, and has spent years teaching operators how to build. TryDogfooding is the tool that came out of that teaching — the thing that actually makes \'build your own software\' real for non-developers.',
     note:
-      'TryDogfooding is the layer that turns workshop teaching, templates, and operator context into a repeatable build practice.',
+      'TryDogfooding is the layer that turns live session teaching, templates, and operator context into a repeatable build practice.',
     chips: ['Teach the workflow', 'Run it locally', 'Keep shipping'],
-    image: 'https://res.cloudinary.com/dmukukwp6/image/upload/reading_at_night_8397c5198c',
+    image: '/images/builder-dog.png',
     promptPreview: 'What can I automate this week?',
+  },
+  meetJai: {
+    eyebrow: 'The builder',
+    headline: 'Meet Jai',
+    purpose: '"I love bringing crazy ideas to life using product engineering."',
+    origin: {
+      then: {
+        label: 'Then',
+        body: 'Product engineer and instructional designer at HashiCorp. Shipped the Nomad UI. Taught 300+ students a year at Parsons School of Design. Built curriculum that turned non-technical operators into builders.',
+      },
+      now: {
+        label: 'Now',
+        body: 'Less about product engineering, more about agent orchestration. The role shifted because the tools shifted — what used to require a team of engineers now requires one person who understands the workflow and can direct an agent.',
+      },
+      why: {
+        label: 'Why dogfooding',
+        body: 'Heavy believer in dogfooding. Building Dogfood using Dogfood. Every feature, every workflow template, every piece of documentation gets tested on real work before it reaches anyone else. The distance between what we teach and what we do is zero.',
+      },
+    },
+    goal: 'Building the software you wished existed (without an engineer).',
+    goalNote: 'We market via live events — we set up coding agents and bring ideas to life using our CLI tool plus Claude Code. Then we create UGC case studies from what people build.',
+    image: '/images/jai.jpg',
+    ctaLabel: 'Join a live session with Jai',
+    ctaHref: '#cta',
   },
   why: {
     heading: 'Why we call it dogfooding',
@@ -275,10 +299,17 @@ export const siteContent = {
       { label: 'Contact the builder', href: 'mailto:hello@trydogfooding.com', external: true },
     ],
   },
+  emailSignup: {
+    heading: 'Get notified about live sessions',
+    body: 'We run free 60-minute live events where we set up coding agents and bring ideas to life. Low-volume email, easy unsubscribe.',
+    placeholder: 'your@email.com',
+    submitLabel: 'Join the list',
+    successMessage: 'You\'re on the list. We\'ll email when the next live session is scheduled.',
+  },
   cta: {
-    heading: home.finalCta.heading,
-    body: home.finalCta.subhead,
-    image: 'https://res.cloudinary.com/dmukukwp6/image/upload/posthog_ai_light_8daa46cb81',
+    heading: 'Start with a free 60-minute live session',
+    body: 'Live session. We\'ll set up Claude Code together, connect your tools, and bring one idea to life. You\'ll leave with working software on your machine.',
+    image: '/images/cta-dog.png',
     options: [
       'Pick your operator track.',
       'Bring one real workflow.',
@@ -286,8 +317,8 @@ export const siteContent = {
     ],
     priceLabel: 'Starts at:',
     priceValue: 'Free',
-    priceDetail: 'Workshop first, then cohort and membership when you are ready.',
-    primaryCta: { label: home.finalCta.primaryCta.label, href: 'mailto:hello@trydogfooding.com' },
+    priceDetail: 'Live session first, then cohort and membership when you are ready.',
+    primaryCta: { label: 'Join the next live session', href: 'mailto:hello@trydogfooding.com' },
     secondaryCta: { label: 'See the starter kit', href: '#product-os' },
     footnote: '*TryDogfooding runs on your machine. We do not host your workflows.',
   },
@@ -307,24 +338,24 @@ export const siteContent = {
         links: [
           { label: 'Why dogfooding', href: '#why' },
           { label: 'Feature walkthrough', href: '#demo' },
-          { label: 'Workshop', href: '#cta' },
+          { label: 'Live sessions', href: '#cta' },
           { label: 'GitHub', href: 'https://github.com/trydogfooding/cli', external: true },
         ],
       },
       {
         heading: 'Company',
         links: [
-          { label: 'About the project', href: '#why' },
+          { label: 'Meet Jai', href: '#meet-jai' },
           { label: 'Contact', href: 'mailto:hello@trydogfooding.com', external: true },
           { label: 'Open source', href: 'https://github.com/trydogfooding/cli', external: true },
         ],
       },
     ],
-    legal: ['Privacy placeholder', 'Terms placeholder', 'Data handling placeholder'],
+    legal: ['Privacy', 'Terms', 'Data handling'],
     copyright: marketing.global.footer.copyright,
   },
   art: {
-    garden: 'https://res.cloudinary.com/dmukukwp6/image/upload/c_scale,w_1401/keyboard_garden_light_opt_compressed_5094746caf',
+    garden: '/images/garden-dog.png',
     texture: 'https://res.cloudinary.com/dmukukwp6/image/upload/texture_tan_9608fcca70.png',
   },
 } as const

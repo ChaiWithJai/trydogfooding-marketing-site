@@ -137,7 +137,7 @@
           { "label": "Terms", "href": "/terms" },
           { "label": "Data handling", "href": "/data" }
         ],
-        "copyright": "© 2026 TryDogfooding. Open source under MIT."
+        "copyright": "© 2026 TryDogfooding. Open source under AGPLv3."
       }
     },
 
@@ -149,7 +149,7 @@
         "subhead": "You already run the workflows. You already know the tools. You already know your data. TryDogfooding plus Claude Code is the missing layer — a starter kit that turns your documented process into personal software that runs reliably.",
         "primaryCta": { "label": "Join the free workshop", "href": "/workshop" },
         "secondaryCta": { "label": "See it in action", "href": "#demo" },
-        "trustNote": "Open source. MIT licensed. Your data stays yours."
+        "trustNote": "Open source. AGPLv3 licensed. Your data stays yours."
       },
       "whyDogfoodingBanner": {
         "heading": "Why we call it dogfooding",
@@ -689,7 +689,7 @@
       },
       "openSource": {
         "heading": "Open source commitment",
-        "body": "The CLI is MIT licensed. Forever. We monetize through the cohort course and (eventually) a hosted runner for teams. The tool itself stays free and yours."
+        "body": "The CLI is AGPLv3 licensed. Forever. This means anyone who modifies and runs it as a network service must share their changes — but you can use it freely on your own machine. We monetize through the cohort course and (eventually) a hosted runner for teams. The tool itself stays free and yours."
       }
     },
 
